@@ -1,40 +1,49 @@
 const main = (config) => {
-  // Создаём группу Gemini, только если в подписке есть австрийский узел.
-  const geminiNode = "🇦🇹 Austria";
-  const hasGeminiNode = config.proxies?.some((proxy) => proxy.name === geminiNode);
-  if (hasGeminiNode) {
+  // Группа Gemini — узлы из подписки для ручного выбора.
+  const geminiNodes = [
+    "🇦🇹 Austria",
+    "🇨🇿 Czech Republic | Gemini",
+    "🇧🇬 Bulgaria | Gemini",
+    "🇹🇷Turkey | Gemini",
+    "🇨🇦 Canada",
+  ].filter((name) => config.proxies?.some((proxy) => proxy.name === name));
+  if (geminiNodes.length) {
     config["proxy-groups"] ??= [];
-    config["proxy-groups"].push({ name: "Gemini", type: "select", proxies: [geminiNode] });
+    config["proxy-groups"].push({
+      name: "Gemini",
+      type: "select",
+      proxies: geminiNodes,
+    });
   }
 
   config.rules = [
-  // Gemini — через австрийский узел из подписки
-  ...(hasGeminiNode ? ["GEOSITE,google-gemini,Gemini"] : []),
+  // Gemini — отдельный VPN-выход с ручным выбором. Без подходящих узлов действуют обычные правила ниже.
+  ...(geminiNodes.length ? ["GEOSITE,google-gemini,Gemini"] : []),
 
-  // ChatGPT и Codex — весь трафик этих процессов через VPN
+  // ChatGPT и Codex — через Remnawave до общих DIRECT. Исключение — правило Gemini выше.
   "PROCESS-NAME,ChatGPT.exe,→ Remnawave",
   "PROCESS-NAME,codex.exe,→ Remnawave",
 
-  // Steam WebHelper — через VPN только CSNades и CSRep, остальные соединения процесса напрямую
+  // Steam WebHelper — CSNades и CSRep через VPN, остальное напрямую. Gemini проверяется раньше.
   "AND,((PROCESS-NAME,steamwebhelper.exe),(DOMAIN-SUFFIX,csnades.gg)),→ Remnawave",
   "AND,((PROCESS-NAME,steamwebhelper.exe),(DOMAIN-SUFFIX,csrep.gg)),→ Remnawave",
   "PROCESS-NAME,steamwebhelper.exe,DIRECT",
 
-  // Проверка внешнего IP и маршрута — через VPN, перед российскими GeoSite
+  // Сервисы проверки IP — через VPN до российских DIRECT. Для Steam WebHelper действует его блок выше.
   "DOMAIN-SUFFIX,check-host.net,→ Remnawave",
   "DOMAIN-SUFFIX,ip-api.com,→ Remnawave",
   "DOMAIN-SUFFIX,ipapi.co,→ Remnawave",
   "DOMAIN-SUFFIX,ipwho.is,→ Remnawave",
 
-  // PulseSync — сайт и поддомены через VPN
+  // PulseSync и поддомены — через VPN до российских DIRECT. Для Steam WebHelper действует его блок выше.
   "DOMAIN-SUFFIX,pulsesync.dev,→ Remnawave",
   
-  // Российские сайты, госресурсы и медиа — напрямую
+  // Российские сайты, госресурсы и медиа — напрямую, если выше уже не выбран маршрут.
   "GEOSITE,category-gov-ru,DIRECT",
   "GEOSITE,category-media-ru,DIRECT",
   "GEOSITE,category-ru,DIRECT",
 
-  // Отдельные сайты и доменные исключения — напрямую
+  // Отдельные домены — напрямую, если выше уже не выбран маршрут.
   "DOMAIN-KEYWORD,cybershoke,DIRECT",
   "DOMAIN-SUFFIX,netcraze.io,DIRECT",
   "DOMAIN-KEYWORD,porno365,DIRECT",
@@ -42,12 +51,12 @@ const main = (config) => {
   "DOMAIN-KEYWORD,vidd365,DIRECT",
   "DOMAIN-KEYWORD,vide365,DIRECT",
 
-  // FACEIT и видеоповторы Allstar — напрямую
+  // FACEIT и Allstar — напрямую, в том числе из браузеров. Правила выше сохраняют приоритет.
   "DOMAIN-SUFFIX,allstar.gg,DIRECT",
   "DOMAIN,api.prod.allstar.dev,DIRECT",
   "GEOSITE,faceit,DIRECT",
 
-  // Отдельные приложения и утилиты — через VPN по имени процесса
+  // Приложения и утилиты — через VPN по процессу после доменных исключений выше.
   "PROCESS-NAME,BaldBeardedBuilder.WeatherExtension.exe,→ Remnawave",
   "PROCESS-NAME,BetterDiscord.exe,→ Remnawave",
   "PROCESS-NAME,Blitz.exe,→ Remnawave",
@@ -65,17 +74,17 @@ const main = (config) => {
   "PROCESS-NAME,WinStore.App.exe,→ Remnawave",
   "PROCESS-NAME,wt.exe,→ Remnawave",
 
-  // Speedtest и браузеры — через VPN после исключений выше
+  // Браузеры и тесты скорости — через VPN после исключений выше, включая Gemini и DIRECT.
   "PROCESS-NAME,chrome.exe,→ Remnawave",
   "PROCESS-NAME,msedge.exe,→ Remnawave",
   "PROCESS-NAME,speedtest.exe,→ Remnawave",
 
-  // Мессенджеры — через VPN по процессу, включая обновлятор Discord
+  // Discord и Telegram — через VPN после исключений выше. Update.exe — только из папки Discord.
   "PROCESS-NAME,discord.exe,→ Remnawave",
   "PROCESS-NAME,Telegram.exe,→ Remnawave",
-  "PROCESS-NAME,update.exe,→ Remnawave",
+  "PROCESS-PATH-REGEX,(?i)[\\\\/]AppData[\\\\/]Local[\\\\/]Discord[\\\\/]Update\\.exe$,→ Remnawave",
 
-  // Домены сервисов — через VPN независимо от процесса, если выше правило не сработало
+  // Сервисы — через VPN по домену, если правила выше ещё не выбрали маршрут.
   "GEOSITE,anthropic,→ Remnawave",
   "GEOSITE,discord,→ Remnawave",
   "GEOSITE,facebook,→ Remnawave",
@@ -92,10 +101,10 @@ const main = (config) => {
   "GEOSITE,whatsapp,→ Remnawave",
   "GEOSITE,youtube,→ Remnawave",
 
-  // IP-адреса Telegram — через VPN без дополнительного DNS-запроса
+  // Подсети Telegram — через VPN, если IP уже известен и выше нет совпадения.
   "GEOIP,telegram,→ Remnawave,no-resolve"
 
-  // Остальной трафик — напрямую
+  // По умолчанию — напрямую, если ни одно правило выше не подошло.
 ].concat(["MATCH,DIRECT"]);
   return config;
 };
