@@ -6,6 +6,8 @@ const main = (config) => {
     "🇧🇬 Bulgaria | Gemini",
     "🇹🇷Turkey | Gemini",
     "🇨🇦 Canada",
+    "🇷🇴Romania",
+    "🇮🇳 India",
   ].filter((name) => config.proxies?.some((proxy) => proxy.name === name));
   if (geminiNodes.length) {
     config["proxy-groups"] ??= [];
@@ -51,9 +53,10 @@ const main = (config) => {
   "DOMAIN-KEYWORD,vidd365,DIRECT",
   "DOMAIN-KEYWORD,vide365,DIRECT",
 
-  // FACEIT и Allstar — напрямую, в том числе из браузеров. Правила выше сохраняют приоритет.
-  "DOMAIN-SUFFIX,allstar.gg,DIRECT",
-  "DOMAIN,api.prod.allstar.dev,DIRECT",
+  // FACEIT и голосовые серверы 4netplayers — напрямую. Исключения Allstar отключены.
+  //"DOMAIN-SUFFIX,allstar.gg,DIRECT",
+  //"DOMAIN,api.prod.allstar.dev,DIRECT",
+  "DOMAIN-SUFFIX,4netplayers.com,DIRECT",
   "GEOSITE,faceit,DIRECT",
 
   // Приложения и утилиты — через VPN по процессу после доменных исключений выше.
