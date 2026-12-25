@@ -18,6 +18,7 @@ const main = (config) => {
     });
   }
 
+  // Правила проверяются сверху вниз: первое совпадение определяет маршрут.
   config.rules = [
   // Gemini — отдельный VPN-выход с ручным выбором. Без подходящих узлов действуют обычные правила ниже.
   ...(geminiNodes.length ? ["GEOSITE,google-gemini,Gemini"] : []),
@@ -53,9 +54,7 @@ const main = (config) => {
   "DOMAIN-KEYWORD,vidd365,DIRECT",
   "DOMAIN-KEYWORD,vide365,DIRECT",
 
-  // FACEIT и голосовые серверы 4netplayers — напрямую. Исключения Allstar отключены.
-  //"DOMAIN-SUFFIX,allstar.gg,DIRECT",
-  //"DOMAIN,api.prod.allstar.dev,DIRECT",
+  // FACEIT и голосовые серверы 4netplayers — напрямую, если выше не выбран маршрут. Allstar не исключён из VPN и следует общим правилам.
   "DOMAIN-SUFFIX,4netplayers.com,DIRECT",
   "GEOSITE,faceit,DIRECT",
 
