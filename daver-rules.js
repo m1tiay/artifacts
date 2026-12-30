@@ -23,9 +23,10 @@ const main = (config) => {
   // Gemini — отдельный VPN-выход с ручным выбором. Без подходящих узлов действуют обычные правила ниже.
   ...(geminiNodes.length ? ["GEOSITE,google-gemini,Gemini"] : []),
 
-  // ChatGPT и Codex — через Remnawave до общих DIRECT. Исключение — правило Gemini выше.
+  // ChatGPT, Codex и Skydive — через Remnawave до общих DIRECT. Исключение — правило Gemini выше.
   "PROCESS-NAME,ChatGPT.exe,→ Remnawave",
   "PROCESS-NAME,codex.exe,→ Remnawave",
+  "PROCESS-NAME,Skydive.exe,→ Remnawave",
 
   // Steam WebHelper — CSNades и CSRep через VPN, остальное напрямую. Gemini проверяется раньше.
   "AND,((PROCESS-NAME,steamwebhelper.exe),(DOMAIN-SUFFIX,csnades.gg)),→ Remnawave",
